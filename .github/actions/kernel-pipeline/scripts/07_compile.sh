@@ -17,6 +17,7 @@ FPMAP="-ffile-prefix-map=${WORKSPACE}=."
 
 export KCFLAGS="${KCFLAGS:-} $MAP $MPMAP $FPMAP -no-canonical-prefixes -fdiagnostics-color=never -Qunused-arguments -Wno-unused-command-line-argument -D__ANDROID_COMMON_KERNEL__"
 export KCPPFLAGS="${KCPPFLAGS:-} $MAP $MPMAP $FPMAP"
+export HOSTCFLAGS="${HOSTCFLAGS:-} -Wno-error -Wno-incompatible-pointer-types-discards-qualifiers"
 
 export LLVM=1 LLVM_IAS=1
 export ARCH=arm64 SUBARCH=arm64
@@ -93,6 +94,7 @@ esac
 make O="$OUT" olddefconfig
 
 KCFLAGS="$KCFLAGS -Wno-error -pipe ${KCFLAGS_EXTRA}"
+find "${COMMON_KERNEL_FOLDER}/tools" -type f -name "Makefile*" -exec sed -i 's/-Werror//g' {} + 2>/dev/null || true
 
 log_info "Target: device=${CFG_MODEL} kernel=${KERNEL_FULL_VER} lto=${CFG_LTO} opt=${CFG_OPTIMIZE_LEVEL:-O2} jobs=$(nproc --all)"
 
