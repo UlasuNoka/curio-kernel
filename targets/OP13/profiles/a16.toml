@@ -24,6 +24,7 @@ clang = "kernel_platform/prebuilts/clang/host/linux-x86/clang-r510928/bin"
 vendor_sched = "hmbird"
 optimizations = true
 containers = true
+usb_gadget = true
 baseband_guard = true
 ntsync = true
 unicode_fix = true

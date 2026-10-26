@@ -154,6 +154,7 @@ def parse_profile(root, rel_path, protected=None):
         "CFG_HMBIRD": "true" if v_sched == "hmbird" else "false",
         "CFG_OPT": "true" if bool(feat.get("optimizations", False)) else "false",
         "CFG_CONTAINERS": "true" if bool(feat.get("containers", False)) else "false",
+        "CFG_USB_GADGET": "true" if bool(feat.get("usb_gadget", False)) else "false",
         "CFG_BBG": "true" if bool(feat.get("baseband_guard", False)) else "false",
         "CFG_NTSYNC": "true" if bool(feat.get("ntsync", False)) else "false",
         "CFG_UNICODE": "true" if bool(feat.get("unicode_fix", False)) else "false",

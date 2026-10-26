@@ -240,6 +240,21 @@ if [ "${CFG_CONTAINERS:-false}" = "true" ]; then
   log_endgroup
 fi
 
+if [ "${CFG_USB_GADGET:-false}" = "true" ]; then
+  log_group "Apply USB Gadget Patches"
+  cd "$COMMON_KERNEL_FOLDER"
+  UG_DIR="${KERNEL_PATCHES_FOLDER}/patches/features/usb_gadget/${KERNEL_VER}"
+  if [ -d "$UG_DIR" ]; then
+    for p in "$UG_DIR"/*.patch; do
+      [ -f "$p" ] || continue
+      log_info "Applying USB gadget patch: $(basename "$p")"
+      patch -p1 --forward < "$p"
+    done
+  fi
+  log_success "USB gadget patches applied for kernel ${KERNEL_VER}"
+  log_endgroup
+fi
+
 if [[ "$KERNEL_VER" == "5.10" && ("$CFG_SOC" == dimensity* || "$CFG_SOC" == helio*) ]]; then
   log_group "Disable GPUEB for MTK kernel 5.10"
   sed -i '/obj-y.*gpueb/d' "${COMMON_KERNEL_FOLDER}/drivers/gpu/mediatek/Makefile"
