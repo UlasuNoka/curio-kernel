@@ -1,0 +1,60 @@
+schema = 1
+
+[device]
+id = "OP13"
+vendor = "oplus"
+soc = "sun"
+platform = "sm8750"
+os = "A16"
+
+[source]
+manifest = "oneplus_13.xml"
+
+[kernel]
+gki = "android15-6.6"
+localversion = "6.6.118-android15-8-g2e6b9c3812c5-ab15114928-4k"
+build_timestamp = ""
+opt_level = "O2"
+lto = "none"
+
+[toolchain]
+clang = "kernel_platform/prebuilts/clang/host/linux-x86/clang-r510928/bin"
+
+[features]
+vendor_sched = "hmbird"
+optimizations = true
+containers = true
+baseband_guard = true
+ntsync = true
+unicode_fix = true
+tcp_congestion = ["bbr", "bbr3"]
+netfilter = ["ttl", "ipset"]
+
+[modules]
+blocklist = [
+  "oplus_secure_guard_new",
+  "oplus_network_linkpower_module",
+  "oplus_network_qr_scan",
+  "oplus_network_dns_cache",
+  "coresight_tpda",
+  "coresight_tgu",
+  "coresight_trace_noc",
+  "coresight_cti",
+  "coresight_qmi",
+  "coresight_dummy",
+  "coresight_remote_etm",
+  "coresight_tpdm",
+  "coresight_uetm",
+  "coresight_stm",
+  "coresight_tmc_sec",
+  "f_fs_ipc_log",
+  "qcom_iommu_debug",
+  "qti_battery_debug",
+  "spmi_pmic_arb_debug",
+  "rdbg",
+  "stm_heartbeat",
+  "stm_p_ost",
+  "stm_core",
+  "stm_ftrace",
+  "stm_console",
+]
