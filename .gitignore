@@ -19,3 +19,4 @@ bbg_src/
 *.part*
 *.img
 *.zip
+!targets/**/stubs/*.tzst

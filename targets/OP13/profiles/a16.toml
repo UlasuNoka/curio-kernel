@@ -20,6 +20,9 @@ lto = "none"
 [toolchain]
 clang = "kernel_platform/prebuilts/clang/host/linux-x86/clang-r510928/bin"
 
+[artifacts]
+boot_stub = "OP13_a16.stub.tzst"
+
 [features]
 vendor_sched = "hmbird"
 optimizations = true

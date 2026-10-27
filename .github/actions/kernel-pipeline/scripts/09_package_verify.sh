@@ -81,3 +81,63 @@ echo "   - Name: $ZIP_NAME"
 echo "   - Size: $(numfmt --to=iec-i --suffix=B "$ZIP_SIZE")"
 echo "   - SHA256: $ZIP_SHA256"
 log_endgroup
+
+TARGET_BASE="${GITHUB_WORKSPACE}/${CFG_TARGET_DIR:-targets/${CFG_MODEL}}"
+
+if [ "${BUILD_BOOT_IMAGE:-true}" = "true" ] && [ "${CFG_BOOT_STUB:-}" = "none" ]; then
+  log_info "Skipping standalone boot.img packaging (boot_stub=none)"
+elif [ "${BUILD_BOOT_IMAGE:-true}" = "true" ]; then
+  log_group "Create GKI boot.img (OEM Stub + magiskboot)"
+
+  BOOT_IMG_NAME="boot_${TAG}_${CFG_OS_VERSION}_${KERNEL_FULL_VER}.img"
+  BOOT_IMG_PATH="${ARTIFACTS_FOLDER}/${BOOT_IMG_NAME}"
+  MAGISKBOOT_BIN="${KERNEL_PATCHES_FOLDER}/bin/magiskboot"
+
+  if [ ! -x "$MAGISKBOOT_BIN" ]; then
+    chmod +x "$MAGISKBOOT_BIN" 2>/dev/null || true
+  fi
+
+  if [ ! -f "$MAGISKBOOT_BIN" ]; then
+    log_error "magiskboot binary not found at: $MAGISKBOOT_BIN"
+    exit 1
+  fi
+
+  STUB_DIR="${TARGET_BASE}/stubs"
+  if [ -n "${CFG_BOOT_STUB:-}" ] && [ -f "${STUB_DIR}/${CFG_BOOT_STUB}" ]; then
+    BOOT_STUB_PATH="${STUB_DIR}/${CFG_BOOT_STUB}"
+  else
+    log_error "Configured boot_stub not found: ${STUB_DIR#"${GITHUB_WORKSPACE}/"}/${CFG_BOOT_STUB:-<unset>}"
+    exit 1
+  fi
+
+  echo "Using OEM boot stub: ${BOOT_STUB_PATH#"${GITHUB_WORKSPACE}/"}"
+
+  REPACK_WORK_DIR="$(mktemp -d)"
+  tar -I 'zstd -d' -xf "$BOOT_STUB_PATH" -O > "${REPACK_WORK_DIR}/donor.img"
+  cp "$IMG" "${REPACK_WORK_DIR}/kernel"
+
+  (
+    cd "$REPACK_WORK_DIR"
+    "$MAGISKBOOT_BIN" repack donor.img "$BOOT_IMG_PATH"
+  )
+
+  rm -rf "$REPACK_WORK_DIR"
+
+  if [ ! -f "$BOOT_IMG_PATH" ]; then
+    log_error "Failed to repack boot.img via magiskboot"
+    exit 1
+  fi
+
+  BOOT_IMG_SIZE=$(stat -c%s "$BOOT_IMG_PATH")
+  BOOT_IMG_SHA256=$(sha256sum "$BOOT_IMG_PATH" | awk '{print $1}')
+
+  export_env "BOOT_IMG_NAME" "$BOOT_IMG_NAME"
+  export_env "BOOT_IMG_SHA256" "$BOOT_IMG_SHA256"
+
+  log_success "Standalone boot.img created successfully:"
+  echo "   - Name: $BOOT_IMG_NAME"
+  echo "   - Size: $(numfmt --to=iec-i --suffix=B "$BOOT_IMG_SIZE")"
+  echo "   - SHA256: $BOOT_IMG_SHA256"
+
+  log_endgroup
+fi
