@@ -9,6 +9,7 @@ DEFCONFIG_FILE="${COMMON_KERNEL_FOLDER}/arch/arm64/configs/gki_defconfig"
 
 log_info "Appending base defconfig fragments..."
 append_defconfig_fragment "tmpfs.conf" "$DEFCONFIG_FILE"
+append_defconfig_fragment "storage_fs.conf" "$DEFCONFIG_FILE"
 append_defconfig_fragment "net_qdisc.conf" "$DEFCONFIG_FILE"
 append_defconfig_fragment "base_build.conf" "$DEFCONFIG_FILE"
 
