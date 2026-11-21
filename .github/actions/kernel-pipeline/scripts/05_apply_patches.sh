@@ -126,6 +126,12 @@ if [ "${CFG_OPT:-false}" = "true" ]; then
         "${OPT_DIR}/clear_page_16bytes_align.patch" | patch -p1 -F3 --forward
   fi
 
+  ZSTD_PATCH="${KERNEL_PATCHES_FOLDER}/patches/features/zstd/${KERNEL_VER}/0001-lib-zstd-update-to-1.5.7-kabi-safe.patch"
+  if [ -f "$ZSTD_PATCH" ]; then
+    log_info "Applying KABI-safe ZSTD 1.5.7 update for kernel ${KERNEL_VER}..."
+    patch -p1 --forward < "$ZSTD_PATCH"
+  fi
+
   log_success "Optimisation patches applied"
   log_endgroup
 fi
