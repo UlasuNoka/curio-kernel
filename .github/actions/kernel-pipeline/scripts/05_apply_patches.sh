@@ -93,6 +93,9 @@ else
   log_info "HMBIRD not enabled, skipping scheduler patch"
 fi
 
+log_info "Applying security patches..."
+apply_patch_cascade "${KERNEL_PATCHES_FOLDER}/patches/base/security/posix_timers" "$COMMON_KERNEL_FOLDER"
+
 log_success "Core & vendor patches applied"
 log_endgroup
 
