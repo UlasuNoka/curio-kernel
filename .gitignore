@@ -12,6 +12,7 @@ release-artifacts/
 debug_artifacts/
 kernel_patches/
 bbg_src/
+gki_verifier/
 
 *.tar
 *.tar.gz

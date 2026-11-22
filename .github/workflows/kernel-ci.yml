@@ -118,7 +118,8 @@ jobs:
         run: |
           sudo rm -rf "${GITHUB_WORKSPACE}/${TARGET_ID}" \
             "${GITHUB_WORKSPACE}/kernel_patches" \
-            "${GITHUB_WORKSPACE}/bbg_src" || true
+            "${GITHUB_WORKSPACE}/bbg_src" \
+            "${GITHUB_WORKSPACE}/gki_verifier" || true
           df -h /
 
   publish-release:

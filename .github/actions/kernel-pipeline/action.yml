@@ -1,5 +1,5 @@
 name: 'Curio Kernel Build Pipeline'
-description: 'Modular GKI 2.0 kernel build and packaging pipeline.'
+description: 'Modular GKI 2.0 kernel build, packaging, and KMI/vABI verification pipeline.'
 
 inputs:
   profile:
@@ -85,7 +85,7 @@ runs:
         INPUT_DEBUG: ${{ inputs.debug }}
       run: "${GITHUB_ACTION_PATH}/scripts/08_ccache_stats.sh"
 
-    - name: Package Kernel Artifacts
+    - name: Package & Verify KMI
       id: package
       shell: bash
       run: "${GITHUB_ACTION_PATH}/scripts/09_package_verify.sh"
