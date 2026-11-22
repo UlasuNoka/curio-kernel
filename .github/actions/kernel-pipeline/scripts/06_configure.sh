@@ -30,9 +30,6 @@ if [ "${CFG_TTL:-false}" = "true" ]; then
 fi
 
 if [ "${CFG_IP_SET:-false}" = "true" ]; then
-  if [[ "${KERNEL_VER}" != "6.12" ]] && [[ "${CFG_PLATFORM}" != mt* ]]; then
-    echo "CONFIG_BPF_STREAM_PARSER=y" >> "$DEFCONFIG_FILE"
-  fi
   append_defconfig_fragment "ip_set.conf" "$DEFCONFIG_FILE"
 fi
 
