@@ -51,12 +51,7 @@ BLOCKLIST_VAL="\"${CFG_MODULE_BLOCKLIST:-}\""
 log_info "Configuring built-in module blocklist: ${BLOCKLIST_VAL}"
 echo "CONFIG_MODULE_BLOCKLIST=${BLOCKLIST_VAL}" >> "$DEFCONFIG_FILE"
 
-BLOCKLIST_DIR="${KERNEL_PATCHES_FOLDER}/patches/base/module_blocklist"
-if [ -f "${BLOCKLIST_DIR}/${KERNEL_VER}/0001-module-blocklist.patch" ]; then
-  patch -p1 < "${BLOCKLIST_DIR}/${KERNEL_VER}/0001-module-blocklist.patch"
-else
-  patch -p1 < "${BLOCKLIST_DIR}/common/0001-module-blocklist.patch"
-fi
+apply_patch_cascade "${KERNEL_PATCHES_FOLDER}/patches/base/module_blocklist" "$COMMON_KERNEL_FOLDER" "required"
 
 log_success "Kernel configuration & module blocklist completed"
 log_endgroup

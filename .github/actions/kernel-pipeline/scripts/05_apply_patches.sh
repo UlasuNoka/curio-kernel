@@ -129,11 +129,7 @@ if [ "${CFG_OPT:-false}" = "true" ]; then
         "${OPT_DIR}/clear_page_16bytes_align.patch" | patch -p1 -F3 --forward
   fi
 
-  ZSTD_PATCH="${KERNEL_PATCHES_FOLDER}/patches/features/zstd/${KERNEL_VER}/0001-lib-zstd-update-to-1.5.7-kabi-safe.patch"
-  if [ -f "$ZSTD_PATCH" ]; then
-    log_info "Applying KABI-safe ZSTD 1.5.7 update for kernel ${KERNEL_VER}..."
-    patch -p1 --forward < "$ZSTD_PATCH"
-  fi
+  apply_patch_cascade "${KERNEL_PATCHES_FOLDER}/patches/features/zstd" "$COMMON_KERNEL_FOLDER" "warn"
 
   log_success "Optimisation patches applied"
   log_endgroup
@@ -158,11 +154,7 @@ fi
 if [ "${CFG_REKERNEL:-false}" = "true" ]; then
   log_group "Apply Re-Kernel Frozen Task Notifier"
   cd "$COMMON_KERNEL_FOLDER"
-  REKERNEL_PATCH="${KERNEL_PATCHES_FOLDER}/patches/features/rekernel/rekernel_${KERNEL_VER}.patch"
-  if [ -f "$REKERNEL_PATCH" ]; then
-    log_info "Applying Re-Kernel patch for kernel ${KERNEL_VER}..."
-    patch -p1 --forward < "$REKERNEL_PATCH"
-  fi
+  apply_patch_cascade "${KERNEL_PATCHES_FOLDER}/patches/features/rekernel" "$COMMON_KERNEL_FOLDER" "warn"
   log_success "Re-Kernel applied"
   log_endgroup
 fi
@@ -209,12 +201,7 @@ if [ "${CFG_UNICODE:-false}" = "true" ]; then
   log_group "Apply Unicode Fix Patch"
   cd "$COMMON_KERNEL_FOLDER"
   log_info "Applying VFS unicode fix..."
-  UNICODE_DIR="${KERNEL_PATCHES_FOLDER}/patches/features/unicode"
-  if [ -f "${UNICODE_DIR}/${KERNEL_VER}/0001-vfs-unicode-fix.patch" ]; then
-    patch -p1 --forward < "${UNICODE_DIR}/${KERNEL_VER}/0001-vfs-unicode-fix.patch"
-  else
-    patch -p1 --forward < "${UNICODE_DIR}/common/0001-vfs-unicode-fix.patch"
-  fi
+  apply_patch_cascade "${KERNEL_PATCHES_FOLDER}/patches/features/unicode" "$COMMON_KERNEL_FOLDER" "required"
   log_success "Unicode Fix patch applied"
   log_endgroup
 fi
@@ -272,16 +259,8 @@ if [ "${CFG_CONTAINERS:-false}" = "true" ]; then
     patch -p1 -F 3 --forward < "${KERNEL_PATCHES_FOLDER}/patches/features/containers/ovl_override_creds_default.patch"
   fi
 
-  CVE_USERNS_PATCH="${KERNEL_PATCHES_FOLDER}/patches/features/containers/userns_rtmutex/cve-2026-43499-rtmutex-${KERNEL_VER}.patch"
-  if [ -f "$CVE_USERNS_PATCH" ]; then
-    log_info "Applying CVE-2026-43499 rtmutex security fix for USER_NS..."
-    patch -p1 -F 3 --forward < "$CVE_USERNS_PATCH"
-  fi
-  CGROUP_LIMITS_PATCH=$(find "${KERNEL_PATCHES_FOLDER}/patches/features/containers/cgroup_limits" -maxdepth 1 -type f -name "fix_cgroup_limits_kabi_${KERNEL_VER}.*.patch" 2>/dev/null | head -n 1 || true)
-  if [ -n "$CGROUP_LIMITS_PATCH" ] && [ -f "$CGROUP_LIMITS_PATCH" ]; then
-    log_info "Applying KABI-preserving cgroup limits patch: $(basename "$CGROUP_LIMITS_PATCH")"
-    patch -p1 -F 3 --forward < "$CGROUP_LIMITS_PATCH"
-  fi
+  apply_patch_cascade "${KERNEL_PATCHES_FOLDER}/patches/features/containers/userns_rtmutex" "$COMMON_KERNEL_FOLDER" "required"
+  apply_patch_cascade "${KERNEL_PATCHES_FOLDER}/patches/features/containers/cgroup_limits" "$COMMON_KERNEL_FOLDER" "warn"
 
   if [ -f "${KERNEL_PATCHES_FOLDER}/patches/features/containers/ipvlan_l3mdev_kabi.patch" ]; then
     log_info "Applying KABI-preserving L3 master device patch for IPVLAN and VRF..."
@@ -310,14 +289,7 @@ fi
 if [ "${CFG_USB_GADGET:-false}" = "true" ]; then
   log_group "Apply USB Gadget Patches"
   cd "$COMMON_KERNEL_FOLDER"
-  UG_DIR="${KERNEL_PATCHES_FOLDER}/patches/features/usb_gadget/${KERNEL_VER}"
-  if [ -d "$UG_DIR" ]; then
-    for p in "$UG_DIR"/*.patch; do
-      [ -f "$p" ] || continue
-      log_info "Applying USB gadget patch: $(basename "$p")"
-      patch -p1 --forward < "$p"
-    done
-  fi
+  apply_patch_cascade "${KERNEL_PATCHES_FOLDER}/patches/features/usb_gadget" "$COMMON_KERNEL_FOLDER" "required"
   log_success "USB gadget patches applied for kernel ${KERNEL_VER}"
   log_endgroup
 fi
