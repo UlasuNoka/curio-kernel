@@ -100,6 +100,10 @@ def parse_profile(root, rel_path, protected=None):
     if not boot_stub or (boot_stub != "none" and ("/" in boot_stub or ".." in boot_stub or not boot_stub.endswith(".tzst"))):
         errs.append(f"artifacts.boot_stub must be a .tzst filename or 'none': '{boot_stub}'")
 
+    kmi_base = str(art.get("kmi_baseline", "")).strip()
+    if not kmi_base or (kmi_base != "none" and ("/" in kmi_base or ".." in kmi_base or not kmi_base.endswith(".kmi.json.gz"))):
+        errs.append(f"artifacts.kmi_baseline must be a .kmi.json.gz filename or 'none': '{kmi_base}'")
+
     v_sched = str(feat.get("vendor_sched", "none")).strip().lower()
     if v_sched not in VALID_SCHED:
         errs.append(f"features.vendor_sched must be in {sorted(VALID_SCHED)}: '{v_sched}'")
@@ -157,6 +161,7 @@ def parse_profile(root, rel_path, protected=None):
         "CFG_RUST_COMPILER": rustc,
         "CFG_BINDGEN": bindgen,
         "CFG_BOOT_STUB": boot_stub,
+        "CFG_KMI_BASELINE": kmi_base,
         "CFG_HMBIRD": "true" if v_sched == "hmbird" else "false",
         "CFG_OPT": "true" if bool(feat.get("optimizations", False)) else "false",
         "CFG_CONTAINERS": "true" if bool(feat.get("containers", False)) else "false",
@@ -186,6 +191,7 @@ def parse_profile(root, rel_path, protected=None):
         "kernel_version": kv,
         "manifest": manifest,
         "boot_stub": boot_stub,
+        "kmi_baseline": kmi_base,
         "artifact_tag": artifact_tag,
         "prune_disk": bool(run_cfg.get("prune_disk", False)),
         "env": env_map,

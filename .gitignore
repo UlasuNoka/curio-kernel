@@ -20,3 +20,5 @@ bbg_src/
 *.img
 *.zip
 !targets/**/stubs/*.tzst
+*.kmi.json.gz
+!targets/**/baselines/*.kmi.json.gz
