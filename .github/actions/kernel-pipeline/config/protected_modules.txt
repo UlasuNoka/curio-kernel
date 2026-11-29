@@ -1,12 +1,53 @@
-rust_binder
-msm_kgsl
-camera
-oplusboot
-rmnet_wlan
-rmnet_core
-msm_drm
-cnss2
-oplus_chg_v2
-reboot_mode
-rfkill
+# First-stage boot & core platform (strict vendor_boot modules.load)
 bootloader_log
+oplusboot
+boot_mode
+reboot_mode
+qcom_reboot_reason
+socinfo
+smem
+cmd_db
+qcom_ipcc
+rtc_pm8xxx
+rust_binder
+
+# AMBA bus & PMIC/CPUfreq sleep-sensitive drivers
+coresight_tmc
+coresight_funnel
+coresight_replicator
+qcom_cpufreq_hw_debug
+pmic_glink_debug
+
+# Storage, power management & Gunyah hypervisor
+phy_qcom_ufs
+phy_qcom_ufs_qmp_v4_sun
+cqhci
+qcom_spmi_pmic
+spmi_pmic_arb
+oplus_chg
+oplus_chg_v2
+gh_rm_drv
+gh_msgq
+gh_arm_drv
+gh_dbl
+
+# Display, GPU, touch, camera & biometrics
+msm_drm
+msm_kgsl
+st_fts
+camera
+qbt_handler
+
+# Connectivity (Wi-Fi, modem, IPA, NFC)
+cnss2
+rmnet_core
+rmnet_wlan
+rfkill
+ipanetm
+stm_nfc_i2c
+
+# OPLUS core scheduler, DFR & ZRAM
+oplus_bsp_sched_ext
+oplus_bsp_sched_assist
+oplus_bsp_schedtune
+oplus_bsp_hybridswap_zram
