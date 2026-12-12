@@ -99,6 +99,7 @@ runs:
       run: "${GITHUB_ACTION_PATH}/scripts/09_package_verify.sh"
 
     - name: Write Build Report
+      id: report
       shell: bash
       env:
         INPUT_CLEAN: ${{ inputs.clean }}
@@ -152,7 +153,7 @@ runs:
         TARGET_REPO: ${{ github.repository }}
         TELEGRAM_BOT_TOKEN: ${{ inputs.telegram_token }}
         TELEGRAM_CHAT_ID: ${{ inputs.telegram_chat_id }}
-        JOB_STATUS: ${{ job.status }}
+        STEP_REPORT_OUTCOME: ${{ steps.report.outcome }}
         STEP_COMPILE_OUTCOME: ${{ steps.compile.outcome }}
         STEP_PACKAGE_OUTCOME: ${{ steps.package.outcome }}
         INPUT_CLEAN: ${{ inputs.clean }}

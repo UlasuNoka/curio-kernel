@@ -231,38 +231,4 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           RELEASE_URL: https://github.com/${{ github.repository }}/releases/tag/${{ env.RELEASE_TAG }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          python3 - << 'PYTG'
-          import glob, html, json, os, urllib.error, urllib.request
-          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-          chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-          if not token or not chat_id:
-              print("[INFO] Telegram secrets not configured; skipping release notification.")
-              raise SystemExit(0)
-          tag = os.environ.get("RELEASE_TAG", "")
-          rel_url = os.environ.get("RELEASE_URL", "")
-          run_url = os.environ.get("RUN_URL", "")
-          files = sorted(glob.glob("./release-artifacts/*.zip") + glob.glob("./release-artifacts/*.img"))
-          lines = [
-              "<b>Curio Kernel Draft Release Ready</b>",
-              f"Tag: <code>{html.escape(tag)}</code>",
-              "",
-              f"<b>Assets ({len(files)}):</b>",
-          ]
-          for fp in files:
-              sz = os.path.getsize(fp) / (1024 * 1024)
-              lines.append(f"- <code>{html.escape(os.path.basename(fp))}</code> ({sz:.1f} MiB)")
-          lines.append("")
-          lines.append(f'<a href="{html.escape(rel_url, quote=True)}">Open Draft Release</a> | <a href="{html.escape(run_url, quote=True)}">Workflow Run</a>')
-          payload = json.dumps({"chat_id": chat_id, "text": "
-".join(lines), "parse_mode": "HTML", "disable_web_page_preview": True}).encode("utf-8")
-          req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=payload, headers={"Content-Type": "application/json"}, method="POST")
-          try:
-              with urllib.request.urlopen(req, timeout=20) as resp:
-                  body = json.loads(resp.read().decode("utf-8", errors="replace"))
-              print("[OK] Sent Telegram release notification." if body.get("ok") else f"[WARN] Telegram API error: {body.get('description', 'unknown')}")
-          except urllib.error.HTTPError as exc:
-              print(f"[WARN] Telegram HTTP {exc.code}")
-          except Exception as exc:
-              print(f"[WARN] Telegram release notify failed: {type(exc).__name__}")
-          PYTG
+        run: python3 .github/actions/kernel-pipeline/scripts/11_notify.py --release
