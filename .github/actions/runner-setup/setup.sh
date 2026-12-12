@@ -34,8 +34,8 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   libxml2-utils lz4 pigz python3 rsync unzip wget xz-utils zip zlib1g-dev zstd
 sudo apt-get clean
 
-CCACHE_URL="https://github.com/ccache/ccache/releases/download/v4.14.3/ccache-4.14.3-linux-x86_64-musl-static.tar.xz"
-CCACHE_SHA="d553fac006ed93a37342cee9228cf4e13dd66690fa1a8075c54c7bace9b72ae6"
+CCACHE_URL="https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-linux-x86_64-musl-static.tar.xz"
+CCACHE_SHA="fd8e69ccb112308b60e4d2af96dab4f862f92118d115a10510bd6bfd8f52285b"
 CCACHE_TMP=$(mktemp -d)
 if curl -LfsS --retry 3 --connect-timeout 20 --max-time 60 "$CCACHE_URL" -o "${CCACHE_TMP}/ccache.tar.xz"; then
   echo "${CCACHE_SHA}  ${CCACHE_TMP}/ccache.tar.xz" | sha256sum -c -
