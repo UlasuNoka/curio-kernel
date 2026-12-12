@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 import glob
-import hashlib
+import html
 import json
 import os
 import re
 import subprocess
-import tempfile
 import tomllib
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -479,54 +479,106 @@ def render_markdown(kernel_rows, manifest_rows, manifest_diffs, dep_rows, dep_ch
     return "\n".join(lines) + "\n"
 
 
-def sync_issue(repo, md_body, alerts):
-    if not repo or not alerts:
-        return
-    digest = hashlib.sha256("\n".join(sorted(alerts)).encode("utf-8")).hexdigest()[:12]
-    marker = f"<!-- curio-upstream-digest: {digest} -->"
-    full_body = md_body + "\n" + marker + "\n"
+def format_alert_html(alert_text):
+    esc = html.escape(alert_text, quote=False)
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", esc)
 
-    run(["gh", "label", "create", "upstream-update", "--repo", repo, "--color", "0e8a16", "--description", "Automated upstream tracking", "--force"], check=False)
 
-    res = run(
-        ["gh", "issue", "list", "--repo", repo, "--label", "upstream-update", "--state", "open", "--json", "number,body"],
-        check=False,
-    )
-    existing = json.loads(res.stdout or "[]") if res.returncode == 0 else []
+def render_telegram_html(repo, kernel_rows, manifest_diffs, dep_changelogs, tool_releases, alerts):
+    branch = os.environ.get("GITHUB_REF_NAME", "").strip()
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
+    run_id = os.environ.get("GITHUB_RUN_ID", "").strip()
 
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".md", delete=False) as tf:
-        tf.write(full_body)
-        body_path = tf.name
+    parts = ["<b>Curio Kernel Upstream Monitor</b>"]
+    if repo:
+        br_txt = f" ({html.escape(branch)})" if branch else ""
+        parts.append(f"Repo: <code>{html.escape(repo)}</code>{br_txt}")
 
+    parts.append("")
+    if alerts:
+        parts.append(f"<b>Updates detected ({len(alerts)}):</b>")
+        for a in alerts[:15]:
+            parts.append(f"- {format_alert_html(a)}")
+    else:
+        parts.append("Status: <b>All tracked sources are up to date</b>")
+
+    parts.append("")
+    parts.append("<b>Kernel Sources:</b>")
+    for r in kernel_rows:
+        target, role, _gh_repo, _rev, head_s, kver, cdate, _subj, newer = r
+        ver_info = kver if kver not in ("n/a", "unknown") else head_s
+        newer_txt = f" | newer: <code>{html.escape(newer)}</code>" if newer != "none" else ""
+        parts.append(f"- <code>{html.escape(target)}</code> [{html.escape(role)}]: <code>{html.escape(ver_info)}</code> ({html.escape(cdate)}){newer_txt}")
+
+    detail_blocks = []
+    for label, old_s, new_s, cmp_info in dep_changelogs:
+        b_lines = [f"<b>{html.escape(label)}</b>: <code>{html.escape(old_s)}..{html.escape(new_s)}</code> (+{cmp_info['ahead_by']} commits)"]
+        for sha, cdate, author, msg in cmp_info["commits"][-10:]:
+            safe_author = html.escape(author.encode("ascii", "ignore").decode("ascii") or author)
+            safe_msg = html.escape(msg.encode("ascii", "ignore").decode("ascii") or msg)
+            b_lines.append(f"- <code>{html.escape(sha)}</code> ({html.escape(cdate)}, {safe_author}): {safe_msg}")
+        if cmp_info["files"]:
+            file_items = [f"{html.escape(fn)} (+{a}/-{d})" for _st, fn, a, d in cmp_info["files"][:8]]
+            b_lines.append("Files: " + ", ".join(file_items))
+        detail_blocks.append("<blockquote expandable>" + "\n".join(b_lines) + "</blockquote>")
+
+    for title, diffs in manifest_diffs:
+        b_lines = [f"<b>Manifest Diff</b>: {html.escape(title)}"]
+        for pname, lrev, urev in diffs[:10]:
+            b_lines.append(f"- <code>{html.escape(pname)}</code>: <code>{html.escape(lrev[:16])}</code> -> <code>{html.escape(urev[:16])}</code>")
+        detail_blocks.append("<blockquote expandable>" + "\n".join(b_lines) + "</blockquote>")
+
+    for name, old_v, new_v, pub, url, _body in tool_releases:
+        link = f' | <a href="{html.escape(url, quote=True)}">Release Notes</a>' if url else ""
+        detail_blocks.append(
+            f"<blockquote expandable><b>{html.escape(name)}</b>: <code>{html.escape(old_v)}</code> -> <code>{html.escape(new_v)}</code> ({html.escape(pub)}){link}</blockquote>"
+        )
+
+    footer = ""
+    if repo and run_id:
+        run_url = f"{server}/{repo}/actions/runs/{run_id}"
+        footer = f'\n\n<a href="{html.escape(run_url, quote=True)}">Open Workflow Run Summary</a>'
+
+    head_text = "\n".join(parts)
+    for blk in detail_blocks:
+        candidate = head_text + "\n\n" + blk
+        if len(candidate) + len(footer) <= 3950:
+            head_text = candidate
+
+    return head_text + footer
+
+
+def send_telegram_notification(token, chat_id, message_html):
+    api_url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = json.dumps({
+        "chat_id": chat_id,
+        "text": message_html,
+        "parse_mode": "HTML",
+        "disable_web_page_preview": True,
+    }).encode("utf-8")
+    req = urllib.request.Request(api_url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
     try:
-        if existing:
-            issue = existing[0]
-            num = str(issue["number"])
-            if marker in (issue.get("body") or ""):
-                print(f"[INFO] Open issue #{num} already reflects digest {digest}; skipping update.")
-                return
-            run(["gh", "issue", "edit", num, "--repo", repo, "--body-file", body_path])
-            print(f"[OK] Updated existing upstream-update issue #{num} (digest {digest}).")
-        else:
-            run([
-                "gh", "issue", "create", "--repo", repo,
-                "--title", "Upstream updates detected for Curio Kernel",
-                "--label", "upstream-update",
-                "--body-file", body_path,
-            ])
-            print(f"[OK] Created upstream-update issue (digest {digest}).")
-    finally:
-        if os.path.exists(body_path):
-            os.remove(body_path)
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            body = json.loads(resp.read().decode("utf-8", errors="replace"))
+        if body.get("ok"):
+            print("[OK] Sent Telegram notification.")
+            return True
+        print(f"[WARN] Telegram API returned ok=false: {body.get('description', 'unknown error')}")
+    except urllib.error.HTTPError as exc:
+        err_txt = exc.read().decode("utf-8", errors="replace")[:200]
+        print(f"[WARN] Telegram HTTP {exc.code}: {err_txt}")
+    except Exception as exc:
+        print(f"[WARN] Telegram notification failed: {type(exc).__name__}")
+    return False
 
 
 def main():
     root = os.getcwd()
     repo = os.environ.get("TARGET_REPO", "").strip()
     if os.environ.get("EVENT_NAME") == "workflow_dispatch":
-        create_issue = os.environ.get("INPUT_CREATE_ISSUE", "true").lower() == "true"
+        notify_always = os.environ.get("INPUT_NOTIFY_ALWAYS", "false").lower() == "true"
     else:
-        create_issue = True
+        notify_always = False
 
     kernel_rows, manifest_rows, manifest_diffs, k_alerts = check_kernel_targets(root)
     dep_rows, dep_changelogs, d_alerts = check_pinned_deps(root)
@@ -541,12 +593,15 @@ def main():
         with open(gh_sum, "a", encoding="utf-8") as f:
             f.write(md)
 
-    if create_issue and alerts:
-        sync_issue(repo, md, alerts)
-    elif alerts:
-        print(f"[INFO] {len(alerts)} update(s) detected; issue creation disabled (create_issue=false).")
+    tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not tg_token or not tg_chat:
+        print("[INFO] Telegram secrets not configured; skipping notification.")
+    elif alerts or notify_always:
+        tg_msg = render_telegram_html(repo, kernel_rows, manifest_diffs, dep_changelogs, tool_releases, alerts)
+        send_telegram_notification(tg_token, tg_chat, tg_msg)
     else:
-        print("[OK] Everything is up to date.")
+        print("[OK] Everything is up to date; skipping Telegram notification.")
 
 
 if __name__ == "__main__":

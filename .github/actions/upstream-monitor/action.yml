@@ -2,17 +2,22 @@ name: 'Upstream Monitor'
 description: 'Check OEM kernel branches, manifests, pinned dependencies, and CI tool releases.'
 
 inputs:
-  create_issue:
-    description: 'Create or update upstream-update GitHub Issue when changes are detected'
+  notify_always:
+    description: 'Send Telegram notification even when no updates are detected'
     required: false
-    default: 'true'
+    default: 'false'
   event_name:
     description: 'GitHub workflow event name'
     required: false
     default: 'workflow_dispatch'
-  github_token:
-    description: 'GitHub Token'
-    required: true
+  telegram_token:
+    description: 'Optional Telegram Bot API token'
+    required: false
+    default: ''
+  telegram_chat_id:
+    description: 'Optional Telegram target chat ID'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -21,8 +26,10 @@ runs:
       shell: bash
       env:
         PYTHONUNBUFFERED: '1'
-        GH_TOKEN: ${{ inputs.github_token }}
+        GH_TOKEN: ${{ github.token }}
         TARGET_REPO: ${{ github.repository }}
         EVENT_NAME: ${{ inputs.event_name }}
-        INPUT_CREATE_ISSUE: ${{ inputs.create_issue }}
+        INPUT_NOTIFY_ALWAYS: ${{ inputs.notify_always }}
+        TELEGRAM_BOT_TOKEN: ${{ inputs.telegram_token }}
+        TELEGRAM_CHAT_ID: ${{ inputs.telegram_chat_id }}
       run: python3 "${GITHUB_ACTION_PATH}/monitor.py"
