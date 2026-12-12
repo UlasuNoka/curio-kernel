@@ -16,6 +16,14 @@ inputs:
   github_token:
     description: 'GitHub Token'
     required: true
+  telegram_token:
+    description: 'Optional Telegram Bot API token'
+    required: false
+    default: ''
+  telegram_chat_id:
+    description: 'Optional Telegram target chat ID'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -135,3 +143,18 @@ runs:
         tag: ccache-cache
         compression_level: '6'
         github_token: ${{ inputs.github_token }}
+
+    - name: Notify Telegram Build Result
+      if: ${{ always() && !cancelled() }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github_token }}
+        TARGET_REPO: ${{ github.repository }}
+        TELEGRAM_BOT_TOKEN: ${{ inputs.telegram_token }}
+        TELEGRAM_CHAT_ID: ${{ inputs.telegram_chat_id }}
+        JOB_STATUS: ${{ job.status }}
+        STEP_COMPILE_OUTCOME: ${{ steps.compile.outcome }}
+        STEP_PACKAGE_OUTCOME: ${{ steps.package.outcome }}
+        INPUT_CLEAN: ${{ inputs.clean }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: python3 "${GITHUB_ACTION_PATH}/scripts/11_notify.py"
